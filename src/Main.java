@@ -5,7 +5,9 @@ import java.util.Random;
 import java.util.Scanner;
 
 import interfaces.SearchAlgorithm;
+import interfaces.SortAlgorithm;
 import search.BinarySearch;
+import sort.BubbleSort;
 
 public class Main {
     public static void main(String[] args) {
@@ -33,17 +35,65 @@ public class Main {
                 System.out.println("Belum ada angka untuk dicari.");
                 return;
             }
-            System.out.println("1. Sort lalu search (sort belum tersedia)");
+            System.out.println("1. Sort lalu search");
             System.out.println("2. Langsung search");
             Integer process = readInt(input, "Pilih proses: ", 1, 2);
             if (process == null) {
                 return;
             }
             if (process == 1) {
-                // Kalau sort di src/sort/ sudah siap, panggil di sini sebelum lanjut ke search.
-                System.out.println("Belum ada metode sort. Lanjut ke search dengan data awal.");
+                if (!runSortMenu(input, data)) {
+                    return;
+                }
             }
             runSearchMenu(input, data);
+        }
+    }
+
+    // Kalau nambah metode sort, masukin pilihannya di menu ini.
+    private static boolean runSortMenu(Scanner input, int[] data) {
+        System.out.println("1. Bubble Sort");
+        System.out.println("0. Keluar");
+        Integer method = readInt(input, "Pilih metode pengurutan: ", 0, 1);
+        if (method == null || method == 0) {
+            return false;
+        }
+
+        runBubbleSort(data);
+        System.out.println("Data setelah sort: " + Arrays.toString(data));
+        return true;
+    }
+
+    // BubbleSort.java nyatet langkahnya, ini untuk nampilin hasil tiap langkah.
+    private static void runBubbleSort(int[] data) {
+        List<BubbleSort.Step> steps = new ArrayList<>();
+        SortAlgorithm<BubbleSort.Step> algorithm = BubbleSort::sort;
+        algorithm.sort(data, steps);
+        printBubbleSortSteps(steps, data.length);
+    }
+
+    private static void printBubbleSortSteps(List<BubbleSort.Step> steps, int length) {
+        System.out.printf("%nBubble Sort | jumlah elemen=%d%n", length);
+        if (steps.isEmpty()) {
+            System.out.println("Tidak ada langkah pertukaran yang diperlukan.");
+            return;
+        }
+        int currentPass = -1;
+        for (int i = 0; i < steps.size(); i++) {
+            BubbleSort.Step step = steps.get(i);
+            if (step.pass != currentPass) {
+                currentPass = step.pass;
+                System.out.printf("Pass %d:%n", currentPass);
+            }
+            String action = step.swapped ? "tukar" : "tetap";
+            System.out.printf("%d. indeks %d (%d) vs %d (%d) -> %s | %s%n",
+                    i + 1,
+                    step.leftIndex,
+                    step.leftValue,
+                    step.rightIndex,
+                    step.rightValue,
+                    action,
+                    Arrays.toString(step.state));
         }
     }
 
