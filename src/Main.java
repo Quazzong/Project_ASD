@@ -7,11 +7,17 @@ import java.util.Scanner;
 import interfaces.SearchAlgorithm;
 import interfaces.SortAlgorithm;
 import search.BinarySearch;
+import search.LinearSearch;
 import sort.BubbleSort;
 
 public class Main {
     public static void main(String[] args) {
         try (Scanner input = new Scanner(System.in)) {
+            System.out.println("========================================");
+            System.out.println("   PROGRAM SORTING & SEARCHING (ASD)");
+            System.out.println("========================================");
+            System.out.println();
+            System.out.println("--- Mode Input Data ---");
             System.out.println("1. Input acak");
             System.out.println("2. Input manual");
             Integer mode = readInt(input, "Pilih mode input: ", 1, 2);
@@ -20,6 +26,7 @@ public class Main {
             }
 
             int[] data;
+            System.out.println();
             if (mode == 1) {
                 Integer count = readInt(input, "Jumlah angka (minimal 1): ", 1, Integer.MAX_VALUE);
                 if (count == null) {
@@ -30,11 +37,14 @@ public class Main {
                 data = readManualData(input);
             }
 
+            System.out.println();
             System.out.println("Data awal: " + Arrays.toString(data));
             if (data.length == 0) {
                 System.out.println("Belum ada angka untuk dicari.");
                 return;
             }
+            System.out.println();
+            System.out.println("--- Pilih Proses ---");
             System.out.println("1. Sort lalu search");
             System.out.println("2. Langsung search");
             Integer process = readInt(input, "Pilih proses: ", 1, 2);
@@ -52,6 +62,8 @@ public class Main {
 
     // Kalau nambah metode sort, masukin pilihannya di menu ini.
     private static boolean runSortMenu(Scanner input, int[] data) {
+        System.out.println();
+        System.out.println("--- Metode Pengurutan ---");
         System.out.println("1. Bubble Sort");
         System.out.println("0. Keluar");
         Integer method = readInt(input, "Pilih metode pengurutan: ", 0, 1);
@@ -60,6 +72,7 @@ public class Main {
         }
 
         runBubbleSort(data);
+        System.out.println();
         System.out.println("Data setelah sort: " + Arrays.toString(data));
         return true;
     }
@@ -78,6 +91,17 @@ public class Main {
             System.out.println("Tidak ada langkah pertukaran yang diperlukan.");
             return;
         }
+
+        int stepWidth = String.valueOf(steps.size()).length();
+        int idxWidth = String.valueOf(Math.max(0, length - 1)).length();
+        int valWidth = 1;
+        for (BubbleSort.Step step : steps) {
+            valWidth = Math.max(valWidth, String.valueOf(step.leftValue).length());
+            valWidth = Math.max(valWidth, String.valueOf(step.rightValue).length());
+        }
+
+        String rowFormat = "%" + stepWidth + "d. indeks %" + idxWidth + "d (%" + valWidth
+                + "d) vs %" + idxWidth + "d (%" + valWidth + "d) -> %-5s | %s%n";
         int currentPass = -1;
         for (int i = 0; i < steps.size(); i++) {
             BubbleSort.Step step = steps.get(i);
@@ -86,7 +110,7 @@ public class Main {
                 System.out.printf("Pass %d:%n", currentPass);
             }
             String action = step.swapped ? "tukar" : "tetap";
-            System.out.printf("%d. indeks %d (%d) vs %d (%d) -> %s | %s%n",
+            System.out.printf(rowFormat,
                     i + 1,
                     step.leftIndex,
                     step.leftValue,
@@ -99,23 +123,39 @@ public class Main {
 
     // Kalau nambah metode search, masukin pilihannya di menu ini.
     private static void runSearchMenu(Scanner input, int[] data) {
-        if (!isSortedAscending(data)) {
-            System.out.println("Pencarian belum tersedia untuk data ini. Binary Search memerlukan data terurut menaik.");
-            return;
-        }
-
+        System.out.println();
         Integer target = readInt(input, "Angka yang dicari: ", Integer.MIN_VALUE, Integer.MAX_VALUE);
         if (target == null) {
             return;
         }
-        System.out.println("1. Binary Search");
-        System.out.println("0. Keluar");
-        Integer method = readInt(input, "Pilih metode pencarian: ", 0, 1);
-        if (method == null || method == 0) {
-            return;
+
+        boolean sorted = isSortedAscending(data);
+        int index;
+        while (true) {
+            System.out.println();
+            System.out.println("--- Metode Pencarian ---");
+            System.out.println("1. Binary Search" + (sorted ? "" : " (memerlukan data terurut)"));
+            System.out.println("2. Linear Search");
+            System.out.println("0. Keluar");
+            Integer method = readInt(input, "Pilih metode pencarian: ", 0, 2);
+            if (method == null || method == 0) {
+                return;
+            }
+
+            if (method == 1) {
+                if (!sorted) {
+                    System.out.println("Binary Search memerlukan data terurut menaik. Silakan pilih Linear Search.");
+                    continue;
+                }
+                index = runBinarySearch(data, target);
+                break;
+            }
+
+            index = runLinearSearch(data, target);
+            break;
         }
 
-        int index = runBinarySearch(data, target);
+        System.out.println();
         if (index == -1) {
             System.out.printf("Hasil: %d tidak ditemukan.%n", target);
         } else {
@@ -134,16 +174,62 @@ public class Main {
 
     private static void printBinarySearchSteps(List<BinarySearch.Step> steps, int target) {
         System.out.printf("%nBinary Search | target=%d | indeks berbasis 0%n", target);
+        if (steps.isEmpty()) {
+            return;
+        }
+
+        int stepWidth = String.valueOf(steps.size()).length();
+        int idxWidth = 1;
+        int valWidth = 1;
+        for (BinarySearch.Step step : steps) {
+            idxWidth = Math.max(idxWidth, String.valueOf(step.right).length());
+            valWidth = Math.max(valWidth, String.valueOf(step.value).length());
+        }
+
+        String prefixFormat = "%" + stepWidth + "d. low=%" + idxWidth + "d high=%" + idxWidth
+                + "d mid=%" + idxWidth + "d | %" + valWidth + "d ";
         for (int i = 0; i < steps.size(); i++) {
             BinarySearch.Step step = steps.get(i);
-            System.out.printf("%d. low=%d high=%d mid=%d | ", i + 1, step.left, step.right, step.middle);
+            System.out.printf(prefixFormat, i + 1, step.left, step.right, step.middle, step.value);
             if (step.value == target) {
-                System.out.printf("%d = %d -> stop%n", step.value, target);
+                System.out.printf("== %d -> stop%n", target);
             } else if (step.value < target) {
-                System.out.printf("%d < %d -> low=%d%n", step.value, target, step.middle + 1);
+                System.out.printf("<  %d -> low=%d%n", target, step.middle + 1);
             } else {
-                System.out.printf("%d > %d -> high=%d%n", step.value, target, step.middle - 1);
+                System.out.printf(">  %d -> high=%d%n", target, step.middle - 1);
             }
+        }
+    }
+
+    // LinearSearch.java nyatet langkahnya, ini untuk nampilin hasil tiap langkah.
+    private static int runLinearSearch(int[] data, int target) {
+        List<LinearSearch.Step> steps = new ArrayList<>();
+        SearchAlgorithm<LinearSearch.Step> algorithm = LinearSearch::search;
+        int index = algorithm.search(data, target, steps);
+        printLinearSearchSteps(steps, target);
+        return index;
+    }
+
+    private static void printLinearSearchSteps(List<LinearSearch.Step> steps, int target) {
+        System.out.printf("%nLinear Search | target=%d | indeks berbasis 0%n", target);
+        if (steps.isEmpty()) {
+            return;
+        }
+
+        int stepWidth = String.valueOf(steps.size()).length();
+        int idxWidth = String.valueOf(steps.get(steps.size() - 1).index).length();
+        int valWidth = 1;
+        for (LinearSearch.Step step : steps) {
+            valWidth = Math.max(valWidth, String.valueOf(step.value).length());
+        }
+
+        String rowFormat = "%" + stepWidth + "d. indeks=%" + idxWidth + "d | %" + valWidth
+                + "d %s %d -> %s%n";
+        for (int i = 0; i < steps.size(); i++) {
+            LinearSearch.Step step = steps.get(i);
+            String operator = step.matched ? "==" : "!=";
+            String status = step.matched ? "ditemukan, stop" : "lanjut";
+            System.out.printf(rowFormat, i + 1, step.index, step.value, operator, target, status);
         }
     }
 
