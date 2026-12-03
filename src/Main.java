@@ -1,7 +1,5 @@
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Random;
 import java.util.Scanner;
 
 import interfaces.SearchAlgorithm;
@@ -9,6 +7,7 @@ import interfaces.SortAlgorithm;
 import search.BinarySearch;
 import search.LinearSearch;
 import sort.BubbleSort;
+import sort.SelectionSort;
 
 public class Main {
     public static void main(String[] args) {
@@ -38,7 +37,7 @@ public class Main {
             }
 
             System.out.println();
-            System.out.println("Data awal: " + Arrays.toString(data));
+            System.out.println("Data awal: " + arrayToString(data));
             if (data.length == 0) {
                 System.out.println("Belum ada angka untuk dicari.");
                 return;
@@ -65,15 +64,20 @@ public class Main {
         System.out.println();
         System.out.println("--- Metode Pengurutan ---");
         System.out.println("1. Bubble Sort");
+        System.out.println("2. Selection Sort");
         System.out.println("0. Keluar");
-        Integer method = readInt(input, "Pilih metode pengurutan: ", 0, 1);
+        Integer method = readInt(input, "Pilih metode pengurutan: ", 0, 2);
         if (method == null || method == 0) {
             return false;
         }
 
-        runBubbleSort(data);
+        if (method == 1) {
+            runBubbleSort(data);
+        } else {
+            runSelectionSort(data);
+        }
         System.out.println();
-        System.out.println("Data setelah sort: " + Arrays.toString(data));
+        System.out.println("Data setelah sort: " + arrayToString(data));
         return true;
     }
 
@@ -117,7 +121,23 @@ public class Main {
                     step.rightIndex,
                     step.rightValue,
                     action,
-                    Arrays.toString(step.state));
+                    arrayToString(step.state));
+        }
+    }
+
+    // SelectionSort.java nyatet langkahnya pakai array, ini untuk nampilin hasil tiap langkah.
+    private static void runSelectionSort(int[] data) {
+        SelectionSort.Step[] steps = SelectionSort.sortWithSteps(data);
+        System.out.printf("%nSelection Sort | jumlah elemen=%d%n", data.length);
+        if (steps.length == 0) {
+            System.out.println("Tidak ada langkah pertukaran yang diperlukan.");
+            return;
+        }
+        for (SelectionSort.Step step : steps) {
+            String action = step.swapped ? "tukar" : "tetap";
+            System.out.printf("Pass %d: indeks %d (%d) <-> min indeks %d (%d) -> %-5s | %s%n",
+                    step.pass, step.targetIndex, step.targetValue,
+                    step.minIndex, step.minValue, action, arrayToString(step.state));
         }
     }
 
@@ -241,10 +261,9 @@ public class Main {
             candidates[i] = i;
         }
 
-        Random random = new Random();
         int remaining = candidates.length;
         for (int i = 0; i < data.length; i++) {
-            int index = random.nextInt(remaining);
+            int index = (int) (Math.random() * remaining);
             data[i] = candidates[index];
             candidates[index] = candidates[remaining - 1];
             remaining--;
@@ -313,5 +332,16 @@ public class Main {
             }
         }
         return true;
+    }
+
+    private static String arrayToString(int[] data) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < data.length; i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(data[i]);
+        }
+        return sb.append("]").toString();
     }
 }
